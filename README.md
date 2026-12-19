@@ -1,0 +1,68 @@
+# AI Review Reply Assistant
+
+Drafts on-brand replies to a local business's Google reviews. The owner sets the business's voice once (how it sounds, its policies, phrases it never uses), picks a tone and length, and Claude writes a reply that answers what the customer actually said. Complaints about health, safety or staff are flagged for the owner to handle personally, and risky wording is caught before anything goes public.
+
+Part of Tajé Thomas's AI portfolio. Powered by Claude.
+
+**Live demo:** https://taje-review-replies.vercel.app  
+**Portfolio pillar:** AI & Software Systems  
+**More of my work:** [all projects](https://github.com/tret234/Taje_P_A_Thomas_AI_Systems_Portfolio)
+
+![Screenshot](docs/screenshot.jpg)
+
+The demo business is Riverside Jerk Shack in Port Antonio, a fictional jerk centre with eight sample reviews: glowing, mixed, a long wait, a food-safety complaint, a stars-only rating, and one review that tries to give the AI instructions.
+
+## How it works
+
+- Each reply is one Claude call with structured output: sentiment, topics, language, whether the owner should step in (and why), whether the review looks suspicious, the reply, a shorter alternative, and a private tip for the owner.
+- Tone (warm, professional, playful, concise), length and three switches (invite back, sign-off, contact details for complaints) change the prompt.
+- The prompt never lets a reply promise refunds or freebies, admit or deny fault on health claims, or argue with the customer. Review text is treated as data, so instructions hidden in a review are ignored.
+- The server double-checks every reply: money or freebie promises, legal-sounding wording, phrases from the never-say list, links, and length. Those show as pills above the reply.
+- "Draft all unanswered" works through up to 10 reviews in one go.
+- The owner edits, copies and marks a reply as posted. Nothing is posted automatically.
+- Owners can paste in real reviews from Google or any other site.
+
+## Posting to Google for real
+
+The Google Business Profile API can list reviews and post replies (`accounts.locations.reviews.list` and `updateReply`). It needs the business owner to approve API access for their profile and sign in with Google (OAuth). A sensible upgrade is to pull new reviews every hour, draft replies, and post only the ones the owner approves.
+
+## Run it locally
+
+```bash
+npm install
+cp .env.example .env   # then add your ANTHROPIC_API_KEY
+export $(grep -v '^#' .env | xargs)
+npm start
+```
+
+Open http://localhost:3009
+
+## Settings
+
+See `.env.example`. `ANTHROPIC_API_KEY` and `DATABASE_URL` are required.
+
+## API
+
+- `GET /api/meta`
+- `GET /api/business`, `PUT /api/business` {business}, `POST /api/business/reset`
+- `GET /api/reviews`, `POST /api/reviews` {author, stars, text}, `DELETE /api/reviews/:id` (pasted reviews only)
+- `POST /api/reply` {reviewId, tone, length, invite, signoff, contact}
+- `POST /api/reply-all` {tone, length, invite, signoff, contact}
+- `PUT /api/replies/:reviewId` {reply, status: draft or posted}
+- `GET /health`
+
+## Deploy
+
+Import this repository into Vercel as a new project and leave **Root Directory** empty. Add `ANTHROPIC_API_KEY` (your Claude key) and `DATABASE_URL` (a Neon pooled connection string), then deploy. The app creates its own tables on the first visit. Optional: `CLAUDE_MODEL`, `RATE_LIMIT_MAX` and `RATE_LIMIT_WINDOW_MIN`.
+
+## Rebuild or extend it with Claude Code
+
+`CLAUDE_CODE_PROMPT.md` has the prompt that describes this app, ready to paste into Claude Code.
+
+## Built with
+
+| | |
+|---|---|
+| **Languages** | JavaScript, HTML, CSS, SQL |
+| **Tools** | Node.js 24, Express 5, Anthropic SDK (Claude API), Neon Postgres (pg), Vercel Functions, Claude structured outputs (JSON schema) |
+| **Architecture** | Review feed → Express 5 API on Vercel Functions → Claude drafts a reply in the brand voice as structured JSON → risky wording flagged → owner approves → Neon Postgres |

@@ -1,0 +1,25 @@
+{
+  "name": "Riverside Jerk Shack",
+  "type": "Jerk centre and Jamaican kitchen",
+  "location": "West Street, Port Antonio, Portland, Jamaica",
+  "owner": "Marcia Grant",
+  "signoff": "Marcia and the Riverside crew",
+  "phone": "(876) 555-0143",
+  "email": "hello@riversidejerk.example",
+  "hours": "Tuesday to Sunday, 11 AM to 10 PM. Closed Mondays.",
+  "voice": "Warm, down to earth and proud of Portland. A little Jamaican flavour is welcome (\"Bless up\", \"Respect\") but keep it easy for tourists to read. Thank people by first name. Never sound like a corporation.",
+  "highlights": [
+    "Jerk pork and chicken cooked over pimento wood",
+    "Festival and roasted breadfruit on the side",
+    "Fish tea on Fridays",
+    "Riverside seating with a view of the Rio Grande foothills",
+    "Family run since 2009"
+  ],
+  "policies": [
+    "Refunds, credits or free meals are decided by Marcia directly, never promised in a public reply.",
+    "Anyone with a problem is invited to call or email so it can be sorted privately.",
+    "Peak wait on Saturday evenings is about 30 minutes; call-ahead orders skip the line.",
+    "No reservations except groups of 8 or more."
+  ],
+  "never_say": ["Sorry for any inconvenience", "We value your feedback", "Our team will look into it"]
+}

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Review Reply Assistant · Tajé Thomas AI Portfolio</title>
+  <meta name="theme-color" content="#0a0e1c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="base.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero">
+    <nav class="nav">
+      <a class="brand" href="/"><span class="mark">T</span><span>Tajé Thomas <b>AI Portfolio</b></span></a>
+      <div class="nav-right"><span class="live-pill"><i></i>Live demo</span><span class="by">Powered by Claude</span></div>
+    </nav>
+    <div class="hero-inner">
+      <div>
+        <span class="eyebrow">09 · Reputation</span>
+        <h1>Review Reply <span class="grad">Assistant</span></h1>
+        <p class="lead">On-brand replies to Google reviews in seconds. Set the business's voice once, pick a tone, and get a reply that answers what the customer actually said, with risky wording flagged before it goes public.</p>
+        <ul class="hero-points"><li>Brand voice</li><li>Tone settings</li><li>Complaint triage</li><li>Owner approves every reply</li></ul>
+      </div>
+      <div class="hero-aside">
+        <div class="score">
+          <div class="big" id="avg">–</div>
+          <div class="stars" id="avgStars"></div>
+          <div class="muted small" id="avgMeta">Loading reviews…</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page grid">
+    <aside class="side">
+      <section class="card panel">
+        <div class="row-between">
+          <h2 class="section-title">Reviews</h2>
+          <div class="filters" id="filters">
+            <button class="chip active" data-f="all">All</button>
+            <button class="chip" data-f="open">Needs reply</button>
+            <button class="chip" data-f="flag">Flagged</button>
+          </div>
+        </div>
+        <ul class="reviews" id="reviews"><li class="skeleton" style="height:74px"></li><li class="skeleton" style="height:74px"></li><li class="skeleton" style="height:74px"></li></ul>
+        <button class="btn small secondary wide" id="addToggle">＋ Paste a review</button>
+        <form class="add" id="addForm" hidden>
+          <div class="field"><label for="aAuthor">Reviewer name</label><input id="aAuthor" maxlength="60" placeholder="e.g. Kemar S." /></div>
+          <div class="field"><label>Stars</label><div class="star-pick" id="aStars"></div></div>
+          <div class="field"><label for="aText">Review</label><textarea id="aText" rows="4" maxlength="4000" placeholder="Paste the review text"></textarea></div>
+          <button class="btn small" type="submit">Add review</button>
+        </form>
+      </section>
+    </aside>
+
+    <section class="main">
+      <section class="card controls">
+        <div class="ctl">
+          <span class="lbl">Tone</span>
+          <div class="seg" id="tone">
+            <button data-v="warm" class="active">Warm</button><button data-v="professional">Professional</button><button data-v="playful">Playful</button><button data-v="concise">Concise</button>
+          </div>
+        </div>
+        <div class="ctl">
+          <span class="lbl">Length</span>
+          <div class="seg" id="length"><button data-v="short">Short</button><button data-v="medium" class="active">Medium</button><button data-v="long">Long</button></div>
+        </div>
+        <div class="ctl toggles">
+          <label><input type="checkbox" id="optInvite" checked /> Invite them back</label>
+          <label><input type="checkbox" id="optSign" checked /> Sign off</label>
+          <label><input type="checkbox" id="optContact" checked /> Contact details for complaints</label>
+        </div>
+        <div class="ctl right">
+          <button class="btn small ghost" id="voiceToggle">⚙ Brand voice</button>
+          <button class="btn small secondary" id="replyAll">Draft all unanswered</button>
+        </div>
+      </section>
+
+      <section class="card voice" id="voice" hidden>
+        <h2 class="section-title">Brand voice <span class="muted small">Used for every reply</span></h2>
+        <form id="voiceForm" class="voice-grid">
+          <div class="field"><label for="vName">Business name</label><input id="vName" maxlength="80" /></div>
+          <div class="field"><label for="vOwner">Owner</label><input id="vOwner" maxlength="60" /></div>
+          <div class="field"><label for="vSign">Sign-off</label><input id="vSign" maxlength="80" /></div>
+          <div class="field"><label for="vPhone">Phone for complaints</label><input id="vPhone" maxlength="40" /></div>
+          <div class="field span2"><label for="vVoice">How you sound</label><textarea id="vVoice" rows="3" maxlength="600"></textarea></div>
+          <div class="field"><label for="vPolicies">Policies (one per line)</label><textarea id="vPolicies" rows="4"></textarea></div>
+          <div class="field"><label for="vNever">Never say (one per line)</label><textarea id="vNever" rows="4"></textarea></div>
+          <div class="span2 row-between">
+            <button class="btn small ghost" type="button" id="voiceReset">Reset to demo business</button>
+            <button class="btn small" type="submit">Save voice</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card result" id="result">
+        <div class="empty-state big">
+          <div class="icon">✦</div>
+          <strong>Pick a review</strong>
+          <span>Choose a review on the left and Claude drafts a reply in the business's voice.</span>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer"><span><span class="mark sm">T</span>Built by <strong>Tajé Thomas</strong> · AI automation portfolio</span><span>Powered by Claude · All demo data is fictional</span></footer>
+  <script src="app.js"></script>
+</body>
+</html>
