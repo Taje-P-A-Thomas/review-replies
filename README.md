@@ -26,6 +26,12 @@ The demo business is Riverside Jerk Shack in Port Antonio, a fictional jerk cent
 
 The Google Business Profile API can list reviews and post replies (`accounts.locations.reviews.list` and `updateReply`). It needs the business owner to approve API access for their profile and sign in with Google (OAuth). A sensible upgrade is to pull new reviews every hour, draft replies, and post only the ones the owner approves.
 
+## Demo mode and shared interface
+
+- **Works without a key.** `GET /api/ai-status` tells the page whether `ANTHROPIC_API_KEY` is set. Without it, the header shows "Demo mode", a short note explains that the AI steps are paused, and any AI button opens a friendly explanation instead of a bare error.
+- **All 11 apps menu** in the header links every live demo in the portfolio.
+- **Polish:** a slow-moving light in the hero, cards that fade in and light up under the pointer, phone-safe layouts, and a footer linking the other apps. The shared files are `public/ui.js` and `public/base.css`.
+
 ## Run it locally
 
 ```bash
