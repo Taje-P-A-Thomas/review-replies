@@ -156,6 +156,11 @@ async function update(body) {
     loadReviews();
   } catch (e) { alertError(e); }
 }
+// Pop-up-free messages: the portfolio's toast when it's there, an inline banner otherwise.
+function notify(msg, type = 'bad') {
+  if (typeof window.uiToast === 'function') window.uiToast(type === 'bad' ? `⚠️ ${msg}` : msg, type);
+  else alertError({ message: msg });
+}
 function alertError(e) {
   const box = document.createElement('div');
   box.className = 'error-banner';
@@ -171,11 +176,12 @@ $('replyAll').addEventListener('click', async () => {
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span> Drafting…';
   try {
-    const { drafted } = await api('/api/reply-all', { method: 'POST', body: JSON.stringify(options()) });
+    const { drafted, failed } = await api('/api/reply-all', { method: 'POST', body: JSON.stringify(options()) });
     btn.textContent = drafted ? `Drafted ${drafted} ✓` : 'All caught up ✓';
+    if (failed) notify(`${failed} ${failed === 1 ? 'reply' : 'replies'} couldn't be drafted. Press the button again to retry.`);
     await loadReviews();
     if (selected) { selected = reviews.find((r) => r.id === selected.id); if (selected?.reply) showReply(selected, selected.reply); }
-  } catch (e) { btn.textContent = 'Try again'; alert(e.message); }
+  } catch (e) { btn.textContent = 'Try again'; notify(e.message); }
   finally { busy = false; btn.disabled = false; setTimeout(() => { btn.textContent = 'Draft all unanswered'; }, 2500); }
 });
 
@@ -195,12 +201,13 @@ $('addForm').addEventListener('submit', async (e) => {
     selected = reviews.find((r) => r.id === review.id);
     renderList();
     generate();
-  } catch (err) { alert(err.message); }
+  } catch (err) { notify(err.message); }
 });
 
 // ---------- Brand voice ----------
 async function loadVoice() {
-  const { business: b } = await api('/api/business');
+  let b;
+  try { ({ business: b } = await api('/api/business')); } catch (err) { notify(`Couldn't load the brand voice: ${err.message}`); return; }
   $('vName').value = b.name; $('vOwner').value = b.owner; $('vSign').value = b.signoff; $('vPhone').value = b.phone;
   $('vVoice').value = b.voice; $('vPolicies').value = (b.policies || []).join('\n'); $('vNever').value = (b.never_say || []).join('\n');
 }
@@ -211,9 +218,18 @@ $('voiceForm').addEventListener('submit', async (e) => {
   try {
     await api('/api/business', { method: 'PUT', body: JSON.stringify({ business: { name: $('vName').value, owner: $('vOwner').value, signoff: $('vSign').value, phone: $('vPhone').value, voice: $('vVoice').value, policies: $('vPolicies').value, never_say: $('vNever').value } }) });
     btn.textContent = 'Saved ✓'; setTimeout(() => { btn.textContent = 'Save voice'; }, 1500);
-  } catch (err) { alert(err.message); }
+  } catch (err) { notify(err.message); }
 });
-$('voiceReset').addEventListener('click', async () => { await api('/api/business/reset', { method: 'POST' }); loadVoice(); });
+$('voiceReset').addEventListener('click', async () => {
+  const btn = $('voiceReset');
+  btn.disabled = true;
+  try {
+    await api('/api/business/reset', { method: 'POST' });
+    await loadVoice();
+    notify('Brand voice reset to the demo business.', 'ok');
+  } catch (err) { notify(`Couldn't reset the brand voice: ${err.message}`); }
+  finally { btn.disabled = false; }
+});
 
 renderStarPick();
 loadReviews();
