@@ -1,5 +1,5 @@
 {
-  "name": "taje-review-replies",
+  "name": "review-replies",
   "version": "1.0.0",
   "private": true,
   "description": "AI review reply assistant: drafts on-brand replies to a local business's Google reviews, with tone settings",
