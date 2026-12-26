@@ -1,5 +1,7 @@
 # AI Review Reply Assistant
 
+![CI](https://github.com/Taje-P-A-Thomas/review-replies/actions/workflows/ci.yml/badge.svg)
+
 Drafts on-brand replies to a local business's Google reviews. The owner sets the business's voice once (how it sounds, its policies, phrases it never uses), picks a tone and length, and Claude writes a reply that answers what the customer actually said. Complaints about health, safety or staff are flagged for the owner to handle personally, and risky wording is caught before anything goes public.
 
 Part of Tajé Thomas's AI portfolio. Powered by Claude.
@@ -76,3 +78,8 @@ Import this repository into Vercel as a new project and leave **Root Directory**
 | **Languages** | JavaScript, HTML, CSS, SQL |
 | **Tools** | Node.js 24, Express 5, Anthropic SDK (Claude API), Neon Postgres (pg), Vercel Functions, Claude structured outputs (JSON schema) |
 | **Architecture** | Review feed → Express 5 API on Vercel Functions → Claude drafts a reply in the brand voice as structured JSON → risky wording flagged → owner approves → Neon Postgres |
+
+## Checks
+
+- `npm run lint` and `npm run format:check`: ESLint and Prettier
+- `npm test`: unit tests, plus the end-to-end smoke test when `TEST_DATABASE_URL` points at an empty Postgres database (CI runs it on Postgres 16)
