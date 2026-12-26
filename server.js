@@ -26,7 +26,8 @@ const TONES = {
 const LENGTHS = { short: 'about 40 words', medium: 'about 80 words', long: 'about 120 words, never more' };
 const MAX_REVIEW = 4000;
 
-const db = createStore('reviews', { business: SAMPLE_BUSINESS, reviews: [], replies: {} }, { maps: ['replies'] });
+// Reviews visitors add clear at midnight (Jamaica time); the sample reviews are built in.
+const db = createStore('reviews', { business: SAMPLE_BUSINESS, reviews: [], replies: {} }, { maps: ['replies'], daily: ['reviews'] });
 
 const replyTool = {
   name: 'review_reply',
