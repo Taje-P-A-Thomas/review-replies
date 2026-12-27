@@ -4,6 +4,11 @@
 const { comma, voiceWord } = require('./text');
 
 // ---------- The eight built-in reviews ----------
+/**
+ * @param {string} id
+ * @param {ReplyContext} ctx
+ * @returns {ReplySpec | null}
+ */
 function sampleSpec(id, ctx) {
   const f = ctx.first;
   const own = ctx.ownerFirst;

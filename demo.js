@@ -12,9 +12,13 @@ const { sampleSpec } = require('./sample-mode/built-in-reviews');
 const { genericSpec } = require('./sample-mode/pasted-reviews');
 
 // ---------- Reading the request ----------
+/**
+ * @param {unknown} system
+ * @returns {ReplyContext}
+ */
 function readSystem(system) {
   const s = String(system || '');
-  const line = (label) => (s.match(new RegExp(`^${label}:\\s*(.*)$`, 'm')) || [])[1] || '';
+  const line = (/** @type {string} */ label) => (s.match(new RegExp(`^${label}:\\s*(.*)$`, 'm')) || [])[1] || '';
   const biz = s.match(/^Business: (.+?) \(([^)]*)\), (.*?)\. Owner: (.*?)\.\s*$/m);
   const contact = line('Contact for problems');
   const [phone, ...rest] = contact.split(/,\s*/);
@@ -59,9 +63,11 @@ function readSystem(system) {
   };
 }
 
+/** @param {ClaudeMessageParam[]} messages */
 function readReview(messages) {
   const c = messages?.[messages.length - 1]?.content;
-  const text = typeof c === 'string' ? c : Array.isArray(c) ? c.map((b) => b.text || '').join('\n') : '';
+  const text =
+    typeof c === 'string' ? c : Array.isArray(c) ? c.map((b) => ('text' in b ? b.text : '') || '').join('\n') : '';
   const author = (text.match(/^Reviewer: (.*)$/m) || [])[1] || 'Anonymous';
   const stars = Number((text.match(/\((\d) of 5\)/) || [])[1]) || 3;
   let body = (text.match(/^Text: ([\s\S]*?)\n<\/review>/m) || [])[1] || '';
@@ -69,6 +75,7 @@ function readReview(messages) {
   return { author: author.trim(), stars, text: body.trim() };
 }
 
+/** @param {string} author */
 function firstName(author) {
   const a = String(author || '')
     .replace(/\(.*?\)/g, '')
@@ -86,13 +93,26 @@ function firstName(author) {
 }
 
 // ---------- Putting a reply together ----------
+/** @param {unknown} t */
 const words = (t) => String(t).split(/\s+/).filter(Boolean).length;
+/** @type {Record<string, number>} */
 const TARGET = { short: 40, medium: 80, long: 120 };
-const pick = (v, tone) => (v && typeof v === 'object' ? (v[tone] ?? v.default ?? v.warm ?? '') : v || '');
+/**
+ * The wording for a tone.
+ * @param {ToneText | null | undefined} v
+ * @param {string} tone
+ * @returns {string}
+ */
+const pick = (v, tone) =>
+  v && typeof v === 'object'
+    ? (/** @type {Record<string, string | undefined>} */ (v)[tone] ?? v.default ?? v.warm ?? '')
+    : v || '';
 
 /**
  * spec: { open, body: [{ t, p }], close?, isComplaint, contactLine?, inviteLine? }
  * Text values can be strings or { warm, professional, playful, concise, default } objects.
+ * @param {ReplySpec} spec
+ * @param {ReplyContext} ctx
  */
 function compose(spec, ctx) {
   const { tone } = ctx;
@@ -134,8 +154,12 @@ function compose(spec, ctx) {
 }
 
 // Keep a greeting even when the usual opening uses a phrase from the never-say list.
+/**
+ * @param {string} open
+ * @param {ReplyContext} ctx
+ */
 function safeOpen(open, ctx) {
-  const bad = (x) => (ctx.never || []).some((p) => x.toLowerCase().includes(p.toLowerCase()));
+  const bad = (/** @type {string} */ x) => (ctx.never || []).some((p) => x.toLowerCase().includes(p.toLowerCase()));
   if (!bad(open)) return open;
   return (
     [
@@ -147,9 +171,13 @@ function safeOpen(open, ctx) {
 }
 
 // Drop any sentence that uses a phrase from the never-say list.
+/**
+ * @param {string} text
+ * @param {string[]} never
+ */
 function scrub(text, never) {
   if (!never?.length) return text;
-  const bad = (s) => never.some((p) => s.toLowerCase().includes(p.toLowerCase()));
+  const bad = (/** @type {string} */ s) => never.some((p) => s.toLowerCase().includes(p.toLowerCase()));
   if (!bad(text)) return text;
   return text
     .split(/(?<=[.!?])\s+/)
@@ -158,6 +186,11 @@ function scrub(text, never) {
 }
 
 // Spanish and French reviews get a reply in the same language (kept simple in sample mode).
+/**
+ * @param {string} lang
+ * @param {{ stars: number }} review
+ * @param {ReplyContext} ctx
+ */
 function foreignReply(lang, review, ctx) {
   const f = ctx.first;
   const pos = review.stars >= 4;
@@ -184,6 +217,10 @@ function foreignReply(lang, review, ctx) {
   return parts.join(' ') + (ctx.signoff ? `\n\n${ctx.signoff}` : '');
 }
 
+/**
+ * @param {ReplySpec} spec
+ * @param {ReplyContext} ctx
+ */
 function shortVersion(spec, ctx) {
   // One or two sentences: the opening plus the most important point (or the contact ask).
   const tone = ctx.tone === 'concise' ? 'concise' : ctx.tone;
@@ -211,6 +248,10 @@ function shortVersion(spec, ctx) {
   return ctx.signoff ? `${text} ${ctx.signoff.split(/\s+/).length <= 6 ? `– ${ctx.signoff}` : ''}`.trim() : text;
 }
 
+/**
+ * @param {ClaudeRequest} body
+ * @returns {SampleOutput}
+ */
 function respond(body) {
   const ctx = readSystem(body.system);
   const review = readReview(body.messages);

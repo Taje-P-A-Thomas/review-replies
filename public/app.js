@@ -1,24 +1,48 @@
 /**
- * Looks up an element by id. Returns `any` on purpose: the page uses many kinds of element
- * (inputs, buttons, panels), each checked where it is used.
+ * Looks up an element of this page by id (every id used here is in the page).
  * @param {string} id
- * @returns {any}
+ * @returns {HTMLElement}
  */
-const $ = (id) => document.getElementById(id);
+const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+/** The same for an <input>. @param {string} id */
+const $input = (id) => /** @type {HTMLInputElement} */ ($(id));
+/** The same for a <textarea>. @param {string} id */
+const $area = (id) => /** @type {HTMLTextAreaElement} */ ($(id));
+/** The same for a <button>. @param {string} id */
+const $button = (id) => /** @type {HTMLButtonElement} */ ($(id));
+/** The same for a <form>. @param {string} id */
+const $form = (id) => /** @type {HTMLFormElement} */ ($(id));
+/** @param {unknown} s */
 const esc = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ],
   );
+/** @param {number} n */
 const stars = (n) => `<span class="st">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span></span>`;
+/** @type {Record<string, string>} */
 const SENT = { positive: 'ok', mixed: 'warn', negative: 'bad' };
 
+/** @type {ReviewWithReply[]} */
 let reviews = [];
+/** @type {ReviewWithReply | null | undefined} */
 let selected = null;
+/** The review on screen (the reply buttons only show while one is). */
+const shown = () => /** @type {ReviewWithReply} */ (selected);
 let filter = 'all';
 let busy = false;
+/** @type {Record<'tone' | 'length', string>} */
 const opts = { tone: 'warm', length: 'medium' };
 
+/**
+ * @template T  the answer's shape (from the type on the variable it is saved in)
+ * @param {string} url
+ * @param {RequestInit & { headers?: Record<string, string> }} [o]
+ * @returns {Promise<T>}
+ */
 async function api(url, o = {}) {
   const res = await fetch(url, { ...o, headers: { 'Content-Type': 'application/json', ...(o.headers || {}) } });
   const data = await res.json().catch(() => ({}));
@@ -29,6 +53,7 @@ async function api(url, o = {}) {
 // ---------- Reviews list ----------
 async function loadReviews() {
   try {
+    /** @type {{ reviews: ReviewWithReply[], stats: { count: number, average: number, replied: number, drafted: number } }} */
     const data = await api('/api/reviews');
     reviews = data.reviews;
     const s = data.stats;
@@ -37,7 +62,7 @@ async function loadReviews() {
     $('avgMeta').textContent = `${s.count} reviews · ${s.replied} replied`;
     renderList();
   } catch (e) {
-    $('reviews').innerHTML = `<li class="error-banner">⚠️ ${esc(e.message)}</li>`;
+    $('reviews').innerHTML = `<li class="error-banner">⚠️ ${esc(/** @type {Error} */ (e).message)}</li>`;
   }
 }
 
@@ -70,28 +95,29 @@ function renderList() {
 }
 
 $('reviews').addEventListener('click', (e) => {
-  const li = e.target.closest('li[data-id]');
+  const li = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('li[data-id]'));
   if (!li) return;
-  selected = reviews.find((r) => r.id === li.dataset.id);
+  const picked = /** @type {ReviewWithReply} */ (reviews.find((r) => r.id === li.dataset.id));
+  selected = picked;
   renderList();
-  if (selected.reply) showReply(selected, selected.reply);
+  if (picked.reply) showReply(picked, picked.reply);
   else generate();
 });
 
 $('filters').addEventListener('click', (e) => {
-  const b = e.target.closest('.chip');
+  const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.chip'));
   if (!b) return;
-  filter = b.dataset.f;
+  filter = /** @type {string} */ (b.dataset.f);
   document.querySelectorAll('#filters .chip').forEach((c) => c.classList.toggle('active', c === b));
   renderList();
 });
 
 // ---------- Controls ----------
-for (const id of ['tone', 'length']) {
+for (const id of /** @type {('tone' | 'length')[]} */ (['tone', 'length'])) {
   $(id).addEventListener('click', (e) => {
-    const b = e.target.closest('button');
+    const b = /** @type {HTMLElement} */ (e.target).closest('button');
     if (!b) return;
-    opts[id] = b.dataset.v;
+    opts[id] = /** @type {string} */ (b.dataset.v);
     $(id)
       .querySelectorAll('button')
       .forEach((x) => x.classList.toggle('active', x === b));
@@ -99,11 +125,12 @@ for (const id of ['tone', 'length']) {
 }
 const options = () => ({
   ...opts,
-  invite: $('optInvite').checked,
-  signoff: $('optSign').checked,
-  contact: $('optContact').checked,
+  invite: $input('optInvite').checked,
+  signoff: $input('optSign').checked,
+  contact: $input('optContact').checked,
 });
 
+/** @param {Review} r */
 function showLoading(r) {
   $('result').innerHTML = `${reviewCard(r)}<div class="loading" style="margin-top:16px">
     <div class="msg"><span class="spinner dark"></span> Writing a ${esc(opts.tone)} reply…</div>
@@ -116,21 +143,23 @@ async function generate() {
   busy = true;
   showLoading(selected);
   try {
+    /** @type {{ reply: DraftReply }} */
     const { reply } = await api('/api/reply', {
       method: 'POST',
       body: JSON.stringify({ reviewId: selected.id, ...options() }),
     });
-    selected.reply = reply;
-    showReply(selected, reply);
+    shown().reply = reply;
+    showReply(shown(), reply);
     loadReviews();
   } catch (e) {
     $('result').innerHTML =
-      `${reviewCard(selected)}<div class="error-banner" style="margin-top:14px">⚠️ ${esc(e.message)}</div>`;
+      `${reviewCard(shown())}<div class="error-banner" style="margin-top:14px">⚠️ ${esc(/** @type {Error} */ (e).message)}</div>`;
   } finally {
     busy = false;
   }
 }
 
+/** @param {Review} r */
 function reviewCard(r) {
   return `<div class="review-card">
     <div class="top"><span class="who">${esc(r.author)}</span><span>${stars(r.stars)} <span class="muted small">${esc(r.date || '')} · ${esc(r.source || '')}</span></span></div>
@@ -138,6 +167,7 @@ function reviewCard(r) {
   </div>`;
 }
 
+/** @param {ReplyCheck[]} checks */
 const checkPills = (checks) =>
   checks
     .map(
@@ -146,8 +176,12 @@ const checkPills = (checks) =>
     )
     .join('');
 
+/**
+ * @param {ReviewWithReply} r
+ * @param {DraftReply} rep
+ */
 function showReply(r, rep) {
-  const o = rep.options || {};
+  const o = /** @type {Partial<ReplyOptions>} */ (rep.options || {});
   $('result').innerHTML = `${reviewCard(r)}
     <div class="insights">
       <span class="pill ${SENT[rep.sentiment] || 'info'}">${esc(rep.sentiment)}</span>
@@ -173,18 +207,18 @@ function showReply(r, rep) {
 
   $('regen').onclick = generate;
   $('copy').onclick = async () => {
-    await navigator.clipboard.writeText($('replyText').value).catch(() => {});
+    await navigator.clipboard.writeText($area('replyText').value).catch(() => {});
     $('copy').textContent = 'Copied ✓';
     setTimeout(() => {
       if ($('copy')) $('copy').textContent = 'Copy reply';
     }, 1500);
   };
-  $('save').onclick = () => update({ reply: $('replyText').value });
+  $('save').onclick = () => update({ reply: $area('replyText').value });
   $('posted').onclick = () =>
-    update({ reply: $('replyText').value, status: rep.status === 'posted' ? 'draft' : 'posted' });
+    update({ reply: $area('replyText').value, status: rep.status === 'posted' ? 'draft' : 'posted' });
   if ($('useShort'))
     $('useShort').onclick = () => {
-      $('replyText').value = rep.shortReply;
+      $area('replyText').value = rep.shortReply;
       update({ reply: rep.shortReply });
     };
   if ($('remove'))
@@ -197,24 +231,28 @@ function showReply(r, rep) {
     };
 }
 
+/** @param {{ reply?: string, status?: string }} body */
 async function update(body) {
   try {
-    const { reply } = await api(`/api/replies/${encodeURIComponent(selected.id)}`, {
+    /** @type {{ reply: DraftReply }} */
+    const { reply } = await api(`/api/replies/${encodeURIComponent(shown().id)}`, {
       method: 'PUT',
       body: JSON.stringify(body),
     });
-    selected.reply = reply;
-    showReply(selected, reply);
+    shown().reply = reply;
+    showReply(shown(), reply);
     loadReviews();
   } catch (e) {
-    alertError(e);
+    alertError(/** @type {Error} */ (e));
   }
 }
 // Pop-up-free messages: the portfolio's toast when it's there, an inline banner otherwise.
+/** @param {string} msg */
 function notify(msg, type = 'bad') {
   if (typeof window.uiToast === 'function') window.uiToast(type === 'bad' ? `⚠️ ${msg}` : msg, type);
   else alertError({ message: msg });
 }
+/** @param {{ message: string }} e */
 function alertError(e) {
   const box = document.createElement('div');
   box.className = 'error-banner';
@@ -223,25 +261,27 @@ function alertError(e) {
   $('result').appendChild(box);
 }
 
-$('replyAll').addEventListener('click', async () => {
+$button('replyAll').addEventListener('click', async () => {
   if (busy) return;
   busy = true;
-  const btn = $('replyAll');
+  const btn = $button('replyAll');
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span> Drafting…';
   try {
+    /** @type {{ drafted: number, failed: number }} */
     const { drafted, failed } = await api('/api/reply-all', { method: 'POST', body: JSON.stringify(options()) });
     btn.textContent = drafted ? `Drafted ${drafted} ✓` : 'All caught up ✓';
     if (failed)
       notify(`${failed} ${failed === 1 ? 'reply' : 'replies'} couldn't be drafted. Press the button again to retry.`);
     await loadReviews();
     if (selected) {
-      selected = reviews.find((r) => r.id === selected.id);
+      const id = selected.id;
+      selected = reviews.find((r) => r.id === id);
       if (selected?.reply) showReply(selected, selected.reply);
     }
   } catch (e) {
     btn.textContent = 'Try again';
-    notify(e.message);
+    notify(/** @type {Error} */ (e).message);
   } finally {
     busy = false;
     btn.disabled = false;
@@ -262,24 +302,25 @@ function renderStarPick() {
     .join('');
 }
 $('aStars').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
+  const b = /** @type {HTMLElement} */ (e.target).closest('button');
   if (b) {
     pickStars = Number(b.dataset.n);
     renderStarPick();
   }
 });
-$('addToggle').addEventListener('click', () => {
-  $('addForm').hidden = !$('addForm').hidden;
+$button('addToggle').addEventListener('click', () => {
+  $form('addForm').hidden = !$form('addForm').hidden;
 });
-$('addForm').addEventListener('submit', async (e) => {
+$form('addForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
+    /** @type {{ review: ReviewWithReply }} */
     const { review } = await api('/api/reviews', {
       method: 'POST',
-      body: JSON.stringify({ author: $('aAuthor').value, stars: pickStars, text: $('aText').value }),
+      body: JSON.stringify({ author: $input('aAuthor').value, stars: pickStars, text: $area('aText').value }),
     });
-    $('addForm').reset();
-    $('addForm').hidden = true;
+    $form('addForm').reset();
+    $form('addForm').hidden = true;
     pickStars = 5;
     renderStarPick();
     await loadReviews();
@@ -287,45 +328,46 @@ $('addForm').addEventListener('submit', async (e) => {
     renderList();
     generate();
   } catch (err) {
-    notify(err.message);
+    notify(/** @type {Error} */ (err).message);
   }
 });
 
 // ---------- Brand voice ----------
 async function loadVoice() {
+  /** @type {Business} */
   let b;
   try {
     ({ business: b } = await api('/api/business'));
   } catch (err) {
-    notify(`Couldn't load the brand voice: ${err.message}`);
+    notify(`Couldn't load the brand voice: ${/** @type {Error} */ (err).message}`);
     return;
   }
-  $('vName').value = b.name;
-  $('vOwner').value = b.owner;
-  $('vSign').value = b.signoff;
-  $('vPhone').value = b.phone;
-  $('vVoice').value = b.voice;
-  $('vPolicies').value = (b.policies || []).join('\n');
-  $('vNever').value = (b.never_say || []).join('\n');
+  $input('vName').value = b.name;
+  $input('vOwner').value = b.owner;
+  $input('vSign').value = b.signoff;
+  $input('vPhone').value = b.phone;
+  $area('vVoice').value = b.voice;
+  $area('vPolicies').value = (b.policies || []).join('\n');
+  $area('vNever').value = (b.never_say || []).join('\n');
 }
-$('voiceToggle').addEventListener('click', () => {
+$button('voiceToggle').addEventListener('click', () => {
   $('voice').hidden = !$('voice').hidden;
 });
-$('voiceForm').addEventListener('submit', async (e) => {
+$form('voiceForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const btn = e.submitter;
+  const btn = /** @type {HTMLElement} */ (e.submitter);
   try {
     await api('/api/business', {
       method: 'PUT',
       body: JSON.stringify({
         business: {
-          name: $('vName').value,
-          owner: $('vOwner').value,
-          signoff: $('vSign').value,
-          phone: $('vPhone').value,
-          voice: $('vVoice').value,
-          policies: $('vPolicies').value,
-          never_say: $('vNever').value,
+          name: $input('vName').value,
+          owner: $input('vOwner').value,
+          signoff: $input('vSign').value,
+          phone: $input('vPhone').value,
+          voice: $area('vVoice').value,
+          policies: $area('vPolicies').value,
+          never_say: $area('vNever').value,
         },
       }),
     });
@@ -334,18 +376,18 @@ $('voiceForm').addEventListener('submit', async (e) => {
       btn.textContent = 'Save voice';
     }, 1500);
   } catch (err) {
-    notify(err.message);
+    notify(/** @type {Error} */ (err).message);
   }
 });
-$('voiceReset').addEventListener('click', async () => {
-  const btn = $('voiceReset');
+$button('voiceReset').addEventListener('click', async () => {
+  const btn = $button('voiceReset');
   btn.disabled = true;
   try {
     await api('/api/business/reset', { method: 'POST' });
     await loadVoice();
     notify('Brand voice reset to the demo business.', 'ok');
   } catch (err) {
-    notify(`Couldn't reset the brand voice: ${err.message}`);
+    notify(`Couldn't reset the brand voice: ${/** @type {Error} */ (err).message}`);
   } finally {
     btn.disabled = false;
   }

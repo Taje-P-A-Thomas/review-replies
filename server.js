@@ -17,22 +17,25 @@ const SAMPLE_REVIEWS = require('./reviews.json');
 
 const APP_ID = 'review-replies';
 const PORT = process.env.PORT || 3009;
+/** @type {Record<string, string>} */
 const TONES = {
   warm: 'Warm and personal, like the owner talking to a regular.',
   professional: 'Polished and courteous, still human. No slang.',
   playful: "Light and cheerful with a touch of humour, never at the reviewer's expense.",
   concise: 'Short and direct. Two or three sentences at most.',
 };
+/** @type {Record<string, string>} */
 const LENGTHS = { short: 'about 40 words', medium: 'about 80 words', long: 'about 120 words, never more' };
 const MAX_REVIEW = 4000;
 
 // Reviews visitors add clear at midnight (Jamaica time); the sample reviews are built in.
 const db = createStore(
   'reviews',
-  { business: SAMPLE_BUSINESS, reviews: [], replies: {} },
+  /** @type {ReviewsData} */ ({ business: SAMPLE_BUSINESS, reviews: [], replies: {} }),
   { maps: ['replies'], daily: ['reviews'] },
 );
 
+/** @type {StructuredTool} */
 const replyTool = {
   name: 'review_reply',
   description: 'An analysis of the review and a reply the owner can post publicly.',
@@ -77,6 +80,10 @@ const replyTool = {
   },
 };
 
+/**
+ * @param {Business} b
+ * @param {ReplyOptions} opts
+ */
 function systemPrompt(b, { tone, length, invite, signoff, contact }) {
   return `You write public replies to Google reviews on behalf of a local business owner.
 
@@ -106,6 +113,10 @@ Rules:
 - No hashtags, no emoji unless the tone is playful (at most one).`;
 }
 
+/**
+ * @param {unknown} s
+ * @param {number} max
+ */
 const clean = (s, max) =>
   String(s ?? '')
     .replace(/\s+\n/g, '\n')
@@ -113,7 +124,12 @@ const clean = (s, max) =>
     .slice(0, max);
 
 // Server-side checks so the owner sees risky wording before posting.
+/**
+ * @param {string} text
+ * @param {Business} b
+ */
 function checks(text, b) {
+  /** @type {ReplyCheck[]} */
   const out = [];
   const words = text.split(/\s+/).filter(Boolean).length;
   if (words > 150) out.push({ level: 'warn', text: `Long reply (${words} words). Google shows the first few lines.` });
@@ -130,13 +146,24 @@ function checks(text, b) {
   return out;
 }
 
+/** @returns {Review[]} */
 const allReviews = () => [...db.data.reviews, ...SAMPLE_REVIEWS.map((r) => ({ ...r, sample: true }))];
+/** @param {unknown} id */
 const findReview = (id) => allReviews().find((r) => r.id === id);
+/**
+ * @param {Review} r
+ * @returns {ReviewWithReply}
+ */
 const withReply = (r) => ({ ...r, reply: db.data.replies[r.id] || null });
 
+/**
+ * The reply choices from a request body (any missing or unknown choice gets its default).
+ * @param {{ tone?: string, length?: string, invite?: boolean, signoff?: boolean, contact?: boolean }} [body]
+ * @returns {ReplyOptions}
+ */
 function readOptions(body = {}) {
-  const tone = TONES[body.tone] ? body.tone : 'warm';
-  const length = LENGTHS[body.length] ? body.length : 'medium';
+  const tone = body.tone && TONES[body.tone] ? body.tone : 'warm';
+  const length = body.length && LENGTHS[body.length] ? body.length : 'medium';
   return {
     tone,
     length,
@@ -146,10 +173,14 @@ function readOptions(body = {}) {
   };
 }
 
+/**
+ * @param {Review} review
+ * @param {ReplyOptions} opts
+ */
 async function draft(review, opts) {
   const b = db.data.business;
   const stars = '★'.repeat(review.stars) + '☆'.repeat(5 - review.stars);
-  const { data } = await structured({
+  const answer = await structured({
     system: systemPrompt(b, opts),
     tool: replyTool,
     maxTokens: 1200,
@@ -160,13 +191,17 @@ async function draft(review, opts) {
       },
     ],
   });
+  const data = /** @type {ReplyToolResult} */ (answer.data);
   const reply = clean(data.reply, 1500);
   if (!reply) {
     throw Object.assign(new Error('The AI returned an empty reply. Try again.'), { status: 502 });
   }
+  /** @type {DraftReply} */
   const result = {
     reviewId: review.id,
-    sentiment: ['positive', 'mixed', 'negative'].includes(data.sentiment) ? data.sentiment : 'mixed',
+    sentiment: ['positive', 'mixed', 'negative'].includes(data.sentiment)
+      ? /** @type {DraftReply['sentiment']} */ (data.sentiment)
+      : 'mixed',
     topics: (Array.isArray(data.topics) ? data.topics : [])
       .map((t) => clean(t, 40))
       .filter(Boolean)
@@ -209,6 +244,10 @@ app.get('/api/business', (req, res) => res.json({ business: db.data.business }))
 app.put('/api/business', (req, res) => {
   const b = req.body?.business;
   if (!b || typeof b !== 'object') return res.status(400).json({ error: 'Send the business settings.' });
+  /**
+   * @param {unknown} v
+   * @param {number} n
+   */
   const list = (v, n) =>
     (Array.isArray(v) ? v : String(v || '').split('\n'))
       .map((s) => clean(s, 200))
@@ -261,6 +300,7 @@ app.post('/api/reviews', (req, res) => {
     return res.status(400).json({ error: 'Stars must be a whole number from 1 to 5.' });
   if (String(text || '').length > MAX_REVIEW)
     return res.status(400).json({ error: `Reviews can be up to ${MAX_REVIEW} characters.` });
+  /** @type {Review} */
   const review = {
     id: `u-${crypto.randomBytes(4).toString('hex')}`,
     author: clean(author, 60) || 'Anonymous',
@@ -298,7 +338,9 @@ app.post('/api/reply-all', rateLimit({ max: 5 }), async (req, res, next) => {
     const todo = allReviews()
       .filter((r) => !db.data.replies[r.id])
       .slice(0, 10);
+    /** @type {DraftReply[]} */
     const done = [];
+    /** @type {unknown} */
     let firstError = null;
     for (const r of todo) {
       try {

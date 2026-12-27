@@ -59,9 +59,10 @@ const FOOD = new Set([
   'dessert',
 ]);
 
+/** @param {string} t */
 function detectLanguage(t) {
   const w = ` ${t.toLowerCase()} `;
-  const count = (list) => list.filter((x) => w.includes(` ${x} `)).length;
+  const count = (/** @type {string[]} */ list) => list.filter((x) => w.includes(` ${x} `)).length;
   if (
     count([
       'el',
@@ -105,10 +106,16 @@ function detectLanguage(t) {
   return 'English';
 }
 
+/**
+ * @param {{ author: string, stars: number, text: string }} review
+ * @param {ReplyContext} ctx
+ * @returns {ReplySpec}
+ */
 function genericSpec(review, ctx) {
   const t = review.text;
   const f = ctx.first;
   const s = review.stars;
+  /** @type {string[]} */
   const topics = [];
   for (const [re, label] of TOPICS) if (re.test(t) && !topics.includes(label)) topics.push(label);
   const health = topics.includes('food safety');
@@ -212,7 +219,8 @@ function genericSpec(review, ctx) {
     };
   }
 
-  const list = (a) => (a.length <= 1 ? a[0] || '' : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+  const list = (/** @type {string[]} */ a) =>
+    a.length <= 1 ? a[0] || '' : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
   const body = [];
   if (health) {
     body.push({
@@ -240,6 +248,7 @@ function genericSpec(review, ctx) {
         });
     }
     if (likes.length) {
+      /** @type {Record<string, string>} */
       const map = {
         'friendly staff': 'the team made you feel welcome',
         atmosphere: 'you enjoyed the vibe',
@@ -256,6 +265,7 @@ function genericSpec(review, ctx) {
         p: 1,
       });
     }
+    /** @type {Record<string, ToneText>} */
     const issueText = {
       'wait time': {
         warm: "A long wait with no word from us isn't the experience we want for anyone, and I understand the frustration.",

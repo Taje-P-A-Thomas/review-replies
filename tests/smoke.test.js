@@ -10,7 +10,9 @@ test('exports its Express app and does not listen when VERCEL is set', () => {
 });
 
 describe('Review replies', { skip: SKIP }, () => {
+  /** @type {Awaited<ReturnType<typeof setup>>} */
   let h;
+  /** @type {number} */
   let P;
   before(async () => {
     h = await setup();
@@ -35,8 +37,8 @@ describe('Review replies', { skip: SKIP }, () => {
     });
     assert.equal(r.status, 200);
     assert.equal(r.data.reply.sentiment, 'negative');
-    assert.ok(r.data.reply.checks.some((c) => c.level === 'bad'));
-    assert.ok(h.mock.calls.at(-1).body.output_config);
+    assert.ok(r.data.reply.checks.some((/** @type {{ level: string }} */ c) => c.level === 'bad'));
+    assert.ok(h.mock.lastCall().body.output_config);
     assert.equal((await req(P, '/api/reply', { method: 'POST', body: { reviewId: 'nope' } })).status, 404);
   });
 
@@ -62,12 +64,14 @@ describe('Review replies', { skip: SKIP }, () => {
   test('saves from two instances at the same moment are all kept', async () => {
     const { port: other } = await h.startApp();
     const before = (await req(P, '/api/reviews')).data.reviews.length;
-    const add = (port, i) =>
+    const add = (/** @type {number} */ port, /** @type {number} */ i) =>
       req(port, '/api/reviews', { method: 'POST', body: { author: `Guest ${i}`, stars: 5, text: `Great food ${i}` } });
     const results = await Promise.all(Array.from({ length: 10 }, (_, i) => add(i % 2 ? P : other, i)));
     assert.ok(results.every((r) => r.status === 201));
     assert.equal((await req(other, '/api/reviews')).data.reviews.length, before + 10);
-    const replies = (await req(P, '/api/reviews')).data.reviews.filter((r) => r.reply);
+    const replies = (await req(P, '/api/reviews')).data.reviews.filter(
+      (/** @type {{ reply?: unknown }} */ r) => r.reply,
+    );
     assert.ok(replies.length >= 2, 'drafted replies were lost');
   });
 
