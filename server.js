@@ -162,9 +162,7 @@ async function draft(review, opts) {
   });
   const reply = clean(data.reply, 1500);
   if (!reply) {
-    const err = new Error('The AI returned an empty reply. Try again.');
-    err.status = 502;
-    throw err;
+    throw Object.assign(new Error('The AI returned an empty reply. Try again.'), { status: 502 });
   }
   const result = {
     reviewId: review.id,

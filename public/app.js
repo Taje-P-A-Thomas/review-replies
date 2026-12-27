@@ -1,3 +1,9 @@
+/**
+ * Looks up an element by id. Returns `any` on purpose: the page uses many kinds of element
+ * (inputs, buttons, panels), each checked where it is used.
+ * @param {string} id
+ * @returns {any}
+ */
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
   String(s ?? '').replace(
