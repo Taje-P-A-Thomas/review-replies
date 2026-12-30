@@ -11,6 +11,7 @@ const { MODEL, structured, errorHandler, useDemo, aiStatus } = require('./lib/cl
 useDemo(require('./demo'));
 const { createStore, dataMiddleware } = require('./lib/store');
 const { rateLimit } = require('./lib/ratelimit');
+const { accountMiddleware, accountRoutes } = require('./lib/account-routes');
 const { report } = require('./lib/dashboard');
 const SAMPLE_BUSINESS = require('./business.json');
 const SAMPLE_REVIEWS = require('./reviews.json');
@@ -32,7 +33,7 @@ const MAX_REVIEW = 4000;
 const db = createStore(
   'reviews',
   /** @type {ReviewsData} */ ({ business: SAMPLE_BUSINESS, reviews: [], replies: {} }),
-  { maps: ['replies'], daily: ['reviews'] },
+  { maps: ['replies'], daily: ['reviews'], perAccount: true }, // a member keeps their own business, reviews and replies
 );
 
 /** @type {StructuredTool} */
@@ -235,6 +236,9 @@ app.set('trust proxy', 1);
 app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public'))); // local only: on Vercel, public/ is served by the CDN
 app.get('/api/ai-status', (req, res) => res.json(aiStatus()));
+// Accounts: who is signed in (before the data, so a member's request loads their own workspace).
+app.use(accountMiddleware(APP_ID));
+app.use('/api/account', accountRoutes(APP_ID));
 app.use(dataMiddleware());
 
 app.get('/api/meta', (req, res) =>

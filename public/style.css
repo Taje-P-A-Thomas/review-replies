@@ -76,7 +76,7 @@
   cursor: pointer;
 }
 .chip.active {
-  background: var(--brand);
+  background: var(--brand-2);
   border-color: var(--brand);
   color: #fff;
 }
