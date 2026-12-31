@@ -10,7 +10,16 @@ Part of Tajé Thomas's AI portfolio. Powered by Claude.
 **Portfolio pillar:** AI & Software Systems  
 **More of my work:** [all projects](https://github.com/Taje-P-A-Thomas?tab=repositories)
 
-![Screenshot](docs/screenshot.jpg)
+## Screenshots
+
+![Google reviews waiting for a reply, with the average rating](docs/screenshots/home.jpg)
+_Google reviews waiting for a reply, with the average rating._
+
+![A drafted reply with tags, a risk check and a note for the owner](docs/screenshots/reply.jpg)
+_A drafted reply with tags, a risk check and a note for the owner._
+
+![The account panel for the shared demo account](docs/screenshots/account.jpg)
+_The account panel for the shared demo account._
 
 The demo business is Riverside Jerk Shack in Port Antonio, a fictional jerk centre with eight sample reviews: glowing, mixed, a long wait, a food-safety complaint, a stars-only rating, and one review that tries to give the AI instructions.
 
