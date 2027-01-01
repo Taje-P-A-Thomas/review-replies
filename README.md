@@ -4,7 +4,7 @@
 
 Drafts on-brand replies to a local business's Google reviews. The owner sets the business's voice once (how it sounds, its policies, phrases it never uses), picks a tone and length, and Claude writes a reply that answers what the customer actually said. Complaints about health, safety or staff are flagged for the owner to handle personally, and risky wording is caught before anything goes public.
 
-Part of Tajé Thomas's AI portfolio. Powered by Claude.
+Part of Tajé Thomas's AI portfolio. Designed and Developed by Tajé Pierre André Thomas. Powered by Claude.
 
 **Live demo:** https://taje-review-replies.vercel.app  
 **Portfolio pillar:** AI & Software Systems  
